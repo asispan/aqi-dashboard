@@ -47,4 +47,16 @@ The page talks to a small brightness daemon through two files:
 - `override` contains `auto` or a level from `0` to `255`; the page writes it.
 - `level` contains the level currently applied; the page reads it.
 
+Optional night controls appear in the preset picker when you add three more files:
+
+```json
+"status_file": "/run/<daemon>/status", "night_file": "/home/<you>/.local/share/aqi-dashboard/night.json", "wake_file": "/run/<daemon>/wake"
+```
+
+- `night_file`: the page writes `{"now", "sched", "off"}` booleans (Night mode, Auto night mode, Screen off); the daemon reads them.
+- `wake_file`: the page writes `1` when a tap wakes the screen inside the screen-off window and `0` when a tap puts it back to sleep.
+- `status_file`: the daemon writes `night=now|sched|off screen=on|off|woken`, so the page knows when to show its tap-to-wake overlay.
+
+Without `night_file` the night controls stay hidden; without `wake_file` the Screen off toggle stays hidden.
+
 For a Mi Pad 2, see [`extras/mipad2`](../../extras/mipad2). For other hardware, a daemon of about 30 lines that writes to `/sys/class/backlight/*/brightness` does the same job.

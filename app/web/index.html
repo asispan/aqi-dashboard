@@ -84,23 +84,33 @@ footer{display:flex;justify-content:space-between;color:var(--mute);font-size:13
 
 /* preset picker */
 html,body{touch-action:pan-x pan-y}
-#pp{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;justify-content:center;background:rgba(0,0,0,.62);backdrop-filter:none;cursor:default}
+#pp{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;justify-content:space-between;padding:34px 0 30px;background:rgba(8,10,14,.42);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2);cursor:default}
 #pp.open{display:flex}
-#pp .pph{display:flex;justify-content:space-between;align-items:center;margin:0 40px 18px}
+#pp .pph{display:flex;justify-content:space-between;align-items:center;margin:0 40px 14px}
 #pp h3{color:#fff;font-size:22px;font-weight:600;margin:0;letter-spacing:.02em}
 #pp .exit{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:9px 16px;font:600 15px/1 inherit;font-family:inherit;cursor:default}
 #pp .exit svg{width:18px;height:18px}
-.stc .big{font-size:34px;font-weight:500;margin-top:8px}
-.stc .sub{color:var(--mute);font-size:14px;margin-top:6px}
-#pp .row{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 40px 18px;scrollbar-width:none}
+#pp .row{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 40px 12px;scrollbar-width:none}
 #pp .row::-webkit-scrollbar{display:none}
-#pp .pc{flex:none;width:380px;scroll-snap-align:center;background:#fff;color:#111;border-radius:18px;overflow:hidden;border:4px solid transparent;cursor:default;font-family:inherit;padding:0;text-align:left}
+#pp .pc{flex:none;width:300px;scroll-snap-align:center;background:#fff;color:#111;border-radius:16px;overflow:hidden;border:4px solid transparent;cursor:default;font-family:inherit;padding:0;text-align:left;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 #pp .pc.on{border-color:#2f9e5b}
 #pp .pc img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;pointer-events:none}
-#pp .pc .nm{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 2px;font-size:20px;font-weight:600}
-#pp .pc .nt{padding:0 16px 14px;font-size:14px;color:#555}
-#pp .pc .badge{font-size:13px;font-weight:600;color:#fff;background:#2f9e5b;border-radius:999px;padding:3px 10px}
-#pp .hint{color:#ddd;font-size:14px;margin:4px 0 0 40px}
+#pp .pc .nm{display:flex;justify-content:space-between;align-items:center;padding:10px 14px 2px;font-size:18px;font-weight:600}
+#pp .pc .nt{padding:0 14px 12px;font-size:13px;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pp .pc .badge{font-size:12px;font-weight:600;color:#fff;background:#2f9e5b;border-radius:999px;padding:3px 10px}
+#pp .hint{color:rgba(255,255,255,.75);font-size:14px;margin:2px 0 0 40px}
+#pp .np{margin:0 40px;display:none;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:14px}
+#pp .np.on{display:grid}
+#pp .nb{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 22px;border-radius:18px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);color:#fff;font-family:inherit;text-align:left;cursor:default}
+#pp .nb[hidden]{display:none}
+#pp .nb.on{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.4)}
+#pp .nb b{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:600}
+#pp .nb b svg{width:22px;height:22px}
+#pp .nb small{display:block;font-size:13px;color:rgba(255,255,255,.72);margin-top:4px;font-weight:400}
+#pp .nb .sw{flex:none;width:52px;height:30px;border-radius:15px;background:rgba(255,255,255,.25);position:relative;transition:background .2s}
+#pp .nb .sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+#pp .nb.on .sw{background:#2f9e5b}#pp .nb.on .sw::after{transform:translateX(22px)}
+#blk{position:fixed;inset:0;z-index:100;background:#000;display:none}#blk.on{display:block}
 </style></head><body>
 <div class="wrap" id="app">
   <header>
@@ -140,7 +150,7 @@ html,body{touch-action:pan-x pan-y}
   <footer id="foot"><span><span class="dot"></span><span id="status">Connecting…</span></span><span id="credit">Forecast: Open-Meteo</span></footer>
 </div>
 <script>
-const BANDS=[["Good",50,"#3fbf5f","Great air. Windows open."],["Moderate",100,"#e8c419","Fine for most; unusually sensitive people take it easy."],["Unhealthy for sensitive groups",150,"#ff8a2a","Sensitive groups limit long outdoor exertion; consider the purifier."],["Unhealthy",200,"#f2434f","Keep windows shut, run the purifier."],["Very unhealthy",300,"#9b4dca","Stay indoors. Masks outside."],["Hazardous",500,"#8f1d3a","Hazardous. Avoid going out."]];
+const BANDS=[["Good",50,"#3fbf5f","Great air. Windows open."],["Moderate",100,"#e8c419","Fine for most; unusually sensitive people take it easy."],["Not great",150,"#ff8a2a","Sensitive groups limit long outdoor exertion; consider the purifier."],["Unhealthy",200,"#f2434f","Keep windows shut, run the purifier."],["Very unhealthy",300,"#9b4dca","Stay indoors. Masks outside."],["Hazardous",500,"#8f1d3a","Hazardous. Avoid going out."]];
 function sub(c,bp){for(const[cl,ch,il,ih]of bp)if(c<=ch)return Math.round(il+(ih-il)*(c-cl)/(ch-cl||1));return 500}
 // US EPA breakpoints (PM2.5 per the 2024 revision); concentrations truncated per EPA (PM2.5 to 0.1, PM10 to 1)
 const P25=[[0,9.0,0,50],[9.0,35.4,50,100],[35.4,55.4,100,150],[55.4,125.4,150,200],[125.4,225.4,200,300],[225.4,500,300,500]];
@@ -166,7 +176,7 @@ function fit(box,hf=0.97){const el=box.firstElementChild;el.style.fontSize="100p
 function fitAll(){fit($("tBox"));fit($("aqiBox"),0.80)}
 const BR=$("br"),TG=$("tg");let dragging=false,lastSent=0,pend=null,holdUntil=0;
 function paintBr(v,auto){BR.value=v;BR.style.setProperty("--p",((v-8)/(255-8)*100)+"%");$("brv").textContent=Math.round(v/255*100)+"%";TG.classList.toggle("on",auto)}
-function bright(b){if(!b||dragging||Date.now()<holdUntil)return;paintBr(b.level??255,b.mode==="auto")}
+function bright(b){if(!b||dragging||Date.now()<holdUntil)return;paintBr(b.level??255,b.mode==="auto");if(b.night&&b.night!=="off")$("brv").textContent="Night"}
 function brMode(){return (window.__caps||{}).brightness?"server":(FULLY?"fully":"none")}
 function brightnessCard(s){const m=brMode();
  if(m==="server")return bright(s.bright);
@@ -206,15 +216,15 @@ async function load(){
    const k=`${n.getFullYear()}-${z(n.getMonth()+1)}-${z(n.getDate())}T${z(n.getHours())}:00`,ix=h.time.indexOf(k);
    if(ix>=0){const m=WMO[h.weather_code[ix]]||["—","·"];$("fx").textContent=(!h.is_day[ix]&&m[2])?m[2]:m[1];$("fx").title=m[0]}}
   if(s.home_name)$("place").textContent=s.home_name;if(s.temp_label)$("tlabel").textContent=s.temp_label;if(s.sensor_name){$("tsrc").textContent=s.sensor_name;$("credit").textContent="Sensor: "+s.sensor_name+" · Forecast: Open-Meteo"}
-  window.__caps=s.caps||{};window.__preset=Q0.get("preset")||s.preset;if(window.presetFromState)presetFromState(window.__preset);
+  window.__caps=s.caps||{};window.__preset=Q0.get("preset")||s.preset;if(window.presetFromState)presetFromState(window.__preset);if(window.nightFromState)nightFromState(s.night);if(window.screenFromState)screenFromState(s.bright);
   if(s.aqi){const age=Math.round((s.now-s.aqi.ts)/60);window.__age=age}
   power(s.power||devicePower());
   brightnessCard(s);fitAll();
   if(!window.__ready){window.__ready=1;setTimeout(()=>document.documentElement.classList.add("ready"),1500)}
  }catch(e){$("status").textContent="Dashboard server unreachable";$("foot").classList.add("stale")}
 }
-document.fonts&&document.fonts.ready.then(()=>{try{fitAll()}catch(e){}});tick();setInterval(tick,10000);load();setInterval(load,30000);addEventListener("resize",load);setInterval(async()=>{if(brMode()!=="server")return;try{const s=await (await fetch("/api/state",{cache:"no-store"})).json();bright(s.bright)}catch(e){}},3000);
-</script><div id="pp"><div class="pph"><h3>Presets</h3><button class="exit" id="exitapp" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Exit app</button></div><div class="row" id="pprow"></div><div class="hint" id="pphint">Swipe to browse · tap a preset to apply · tap outside to close</div></div>
+document.fonts&&document.fonts.ready.then(()=>{try{fitAll()}catch(e){}});tick();setInterval(tick,10000);load();setInterval(load,30000);addEventListener("resize",load);setInterval(async()=>{if(brMode()!=="server")return;try{const s=await (await fetch("/api/state",{cache:"no-store"})).json();bright(s.bright);if(window.nightFromState)nightFromState(s.night);if(window.screenFromState)screenFromState(s.bright)}catch(e){}},1500);
+</script><div id="pp"><div class="top"><div class="pph"><h3>Presets</h3><button class="exit" id="exitapp" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Exit app</button></div><div class="row" id="pprow"></div><div class="hint" id="pphint">Swipe to browse · tap a preset to apply · tap outside to close</div></div><div class="np" id="np"><button class="nb" id="nNow" type="button"><span><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>Night mode</b><small>Lowest brightness now, until you turn it off</small></span><span class="sw"></span></button><button class="nb" id="nSched" type="button"><span><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Auto night mode</b><small>Lowest brightness 8 PM – 6 AM, even with Auto on</small></span><span class="sw"></span></button><button class="nb" id="nOff" type="button" hidden><span><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M4 4l16 13"/></svg>Screen off</b><small>8:30 PM – 7 AM. Tap to wake, tap again to sleep</small></span><span class="sw"></span></button></div></div><div id="blk"></div>
 <script>
 /* ---- presets ---- */
 (()=>{const R=document.documentElement;let REG=[],cur="default",curMode="auto";
@@ -236,7 +246,28 @@ document.fonts&&document.fonts.ready.then(()=>{try{fitAll()}catch(e){}});tick();
  window.openPresets=open_;
  let moved=false;
  $("pprow").addEventListener("pointerdown",()=>moved=false);$("pprow").addEventListener("scroll",()=>moved=true,{passive:true});
- $("pp").addEventListener("click",e=>{const c=e.target.closest(".pc");if(c){if(!moved)choose(c.dataset.id,c.dataset.mode)}else if(!e.target.closest(".row"))close()});
+ $("pp").addEventListener("click",e=>{const c=e.target.closest(".pc");if(c){if(!moved)choose(c.dataset.id,c.dataset.mode)}else if(!e.target.closest(".row,.nb"))close()});
+ /* night controls (need a brightness daemon that supports them: see deploy/linux) */
+ let NIGHT={now:false,sched:false,off:true},nHold=0;
+ const paintNight=()=>{const c=window.__caps||{};$("np").classList.toggle("on",!!c.night);$("nOff").hidden=!c.screen_off;
+  $("nNow").classList.toggle("on",NIGHT.now);$("nSched").classList.toggle("on",NIGHT.sched);$("nOff").classList.toggle("on",NIGHT.off)};
+ window.nightFromState=n=>{if(n&&Date.now()>nHold)NIGHT=n;paintNight()};
+ for(const[id,k]of[["nNow","now"],["nSched","sched"],["nOff","off"]])$(id).addEventListener("click",async()=>{NIGHT={...NIGHT,[k]:!NIGHT[k]};paintNight();nHold=Date.now()+4000;
+  try{await fetch("/api/night",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({[k]:NIGHT[k]})})}catch(e){}});
+ /* screen-off window: a black overlay eats taps; a tap wakes the screen, and a tap on empty space
+    (or a two-finger tap anywhere) puts it back to sleep */
+ let SCRN="on",sHold=0;
+ const paintScr=()=>$("blk").classList.toggle("on",SCRN==="off");
+ window.screenFromState=b=>{if(b&&b.screen&&Date.now()>sHold){SCRN=b.screen;paintScr()}};
+ const setScreen=on=>{SCRN=on?"woken":"off";sHold=Date.now()+3000;paintScr();fetch("/api/screen",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({on})}).catch(()=>{})};
+ let tS=null;
+ addEventListener("touchstart",e=>{if(!tS)tS={t:Date.now(),max:0,x:e.touches[0].clientX,y:e.touches[0].clientY,moved:false,tgt:e.target};tS.max=Math.max(tS.max,e.touches.length)},{passive:true,capture:true});
+ addEventListener("touchmove",e=>{if(tS&&Math.hypot(e.touches[0].clientX-tS.x,e.touches[0].clientY-tS.y)>14)tS.moved=true},{passive:true,capture:true});
+ addEventListener("touchend",e=>{if(!tS||e.touches.length)return;const g=tS;tS=null;
+  if(g.moved||Date.now()-g.t>450||g.max>2)return;
+  if(SCRN==="off"){setScreen(true);return}
+  if(SCRN!=="woken"||$("pp").classList.contains("open"))return;
+  if(g.max===2||!g.tgt.closest("input,button,.tg,.srow,#pp,#place"))setScreen(false)},{passive:true,capture:true});
  /* three-finger touch and hold */
  let lp=null,start=null;
  addEventListener("touchstart",e=>{if(e.touches.length>=3&&!lp){start=[...e.touches].map(t=>[t.clientX,t.clientY]);lp=setTimeout(()=>{lp=null;open_()},700)}},{passive:true,capture:true});

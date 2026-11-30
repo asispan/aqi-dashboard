@@ -133,10 +133,13 @@ def poll_forecast():
 def load_hist():
     try:
         cut = time.time() - 86400
-        with open(HIST_FILE) as f:
+        with open(HIST_FILE, errors="replace") as f:
             for line in f.readlines()[-3000:]:
-                d = json.loads(line)
-                if d.get("ts", 0) > cut:
+                try:
+                    d = json.loads(line.strip("\x00 \n"))
+                except ValueError:
+                    continue  # skip a line torn by power loss
+                if isinstance(d, dict) and d.get("ts", 0) > cut:
                     hist.append(d)
     except FileNotFoundError:
         pass
@@ -196,9 +199,41 @@ def bright():
     try:
         ov = open(b["override_file"]).read().strip()
         lvl = int(open(b["level_file"]).read().strip())
-        return {"mode": "auto" if ov == "auto" else "manual", "level": lvl}
+        out = {"mode": "auto" if ov == "auto" else "manual", "level": lvl, "night": "off", "screen": "on"}
+        if b.get("status_file"):  # daemon reports "night=now|sched|off screen=on|off|woken"
+            try:
+                st = open(b["status_file"]).read()
+                for k in ("night", "screen"):
+                    if k + "=" in st:
+                        out[k] = st.split(k + "=")[1].split()[0]
+            except OSError:
+                pass
+        return out
     except Exception:
         return None
+
+
+def night_cfg():
+    """Night mode settings the brightness daemon reads: now, sched (8 PM-6 AM), off (screen off 8:30 PM-7 AM)."""
+    try:
+        with open(CFG["brightness"]["night_file"]) as f:
+            d = json.load(f)
+        return {"now": bool(d.get("now")), "sched": bool(d.get("sched")), "off": bool(d.get("off", True))}
+    except Exception:
+        return {"now": False, "sched": False, "off": True}
+
+
+def save_night(d):
+    path = CFG["brightness"]["night_file"]
+    folder = os.path.dirname(path)
+    if os.access(folder, os.W_OK):  # atomic replace when we own the folder
+        tmp = path + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(d, f)
+        os.replace(tmp, path)
+    else:                            # e.g. a daemon-owned file under /run
+        with open(path, "w") as f:
+            json.dump(d, f)
 
 
 def preset():
@@ -219,7 +254,11 @@ def preset_mode():
 
 
 def caps():
-    return {"brightness": bright() is not None,
+    b = CFG["brightness"]
+    has = bright() is not None
+    return {"brightness": has,
+            "night": has and bool(b.get("night_file")),
+            "screen_off": has and bool(b.get("night_file")) and bool(b.get("wake_file")),
             "exit": bool(CFG["kiosk"].get("exit_command"))}
 
 
@@ -254,7 +293,7 @@ class Handler(SimpleHTTPRequestHandler):
             with lock:
                 out = {**state, "hist": list(hist), "now": time.time()}
             out.update(theme=theme(), power=power(), bright=bright(), preset=preset(), preset_mode=preset_mode(),
-                       caps=caps(), home_name=CFG["home_name"],
+                       night=night_cfg() if CFG["brightness"].get("night_file") else None, caps=caps(), home_name=CFG["home_name"],
                        temp_label=CFG.get("temp_label", "Outdoor temperature"),
                        sensor_name=CFG["monitor"].get("name", "Air quality monitor"))
             return self._json(out)
@@ -282,6 +321,24 @@ class Handler(SimpleHTTPRequestHandler):
                 val = "auto" if d.get("mode") == "auto" else str(max(8, min(255, int(d["level"]))))
                 with open(CFG["brightness"]["override_file"], "w") as f:
                     f.write(val + "\n")
+                if val != "auto" and caps()["night"] and night_cfg()["now"]:
+                    save_night({**night_cfg(), "now": False})  # moving the slider ends Night mode
+                return self._json({"ok": True})
+            if self.path == "/api/night" and caps()["night"]:
+                d, cfg = self._body(), night_cfg()
+                for k in ("now", "sched", "off"):
+                    if k in d:
+                        if not isinstance(d[k], bool):
+                            raise ValueError(k + " must be true or false")
+                        cfg[k] = d[k]
+                save_night(cfg)
+                return self._json({"ok": True})
+            if self.path == "/api/screen" and caps()["screen_off"]:
+                on = self._body().get("on")
+                if not isinstance(on, bool):
+                    raise ValueError("on must be true or false")
+                with open(CFG["brightness"]["wake_file"], "w") as f:
+                    f.write("1\n" if on else "0\n")
                 return self._json({"ok": True})
             if self.path == "/api/exit" and caps()["exit"]:
                 subprocess.Popen(CFG["kiosk"]["exit_command"], shell=True)

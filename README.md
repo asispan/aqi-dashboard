@@ -120,7 +120,11 @@ To open the picker, hold three fingers on the screen for about a second, or pres
 
 Tap one to apply it. It stays active until you change it, including across reboots.
 
-The picker also holds the **Exit app** button.
+The picker also holds the **Exit app** button and, on Linux tablets with a brightness daemon, the night controls:
+
+- **Night mode**: lowest brightness now, until you turn it off.
+- **Auto night mode**: lowest brightness from 8 PM to 6 AM, even with Auto brightness on.
+- **Screen off**: the screen goes dark from 8:30 PM to 7 AM. Tap to wake it; tap empty space (or tap with two fingers) to turn it off again.
 
 <p align="center"><img src="docs/screens/mipad-picker.png" alt="Preset picker with Exit app" width="80%"></p>
 
@@ -163,13 +167,13 @@ flowchart LR
       SUN["sunrise / sunset<br/>(computed locally)"]
     end
     S -- "<code>/api/state</code> JSON" --> T["Tablet<br/>full-screen web page"]
-    T -- "preset / brightness / exit" --> S
+    T -- "preset / brightness / night / exit" --> S
 ```
 
 - **The browser never talks to the monitor directly.** Small embedded web servers like this are slow, allow only one connection at a time, and don't send the headers a browser needs to read data from another device. The server polls the monitor, keeps the last good reading, and serves one clean JSON endpoint.
 - **Everything is local** except the forecast. If the internet goes down, the air and temperature readings keep updating; only the forecast emoji goes stale.
 - **Day and night themes** switch at your local sunrise and sunset, computed from your configured location without any network call.
-- **Device controls** (brightness, Exit app) are accepted **only from the tablet itself** (`127.0.0.1`). Changing presets works from anywhere on your network.
+- **Device controls** (brightness, night mode, screen off, Exit app) are accepted **only from the tablet itself** (`127.0.0.1`). Changing presets works from anywhere on your network.
 
 ## Configuration
 

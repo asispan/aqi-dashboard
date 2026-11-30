@@ -126,7 +126,7 @@ The picker also holds the **Exit app** button and, on Linux tablets with a brigh
 - **Auto night mode**: lowest brightness from 8 PM to 6 AM, even with Auto brightness on.
 - **Screen off**: the screen goes dark from 8:30 PM to 7 AM. Tap to wake it; tap empty space (or tap with two fingers) to turn it off again.
 
-<p align="center"><img src="docs/screens/mipad-picker.png" alt="Preset picker with Exit app" width="80%"></p>
+<p align="center"><img src="docs/screens/mipad-picker.png" alt="Preset picker: presets, Exit app, and night controls" width="80%"></p>
 
 | Preset | Day | Night |
 |---|---|---|

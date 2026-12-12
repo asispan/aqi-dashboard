@@ -184,7 +184,7 @@ function brightnessCard(s){const m=brMode();
  const c=$("ctl");if(!c.classList.contains("stc")){c.className="card stc";c.innerHTML='<div class="label">Sensor</div><div class="big" id="stbig">Live</div><div class="sub" id="stsub"></div>'}
  const age=window.__age;$("stbig").textContent=age==null?"Waiting":age>5?"Offline":"Live";$("stsub").textContent=age==null?"no reading yet":age<1?"updated just now":"updated "+age+" min ago"}
 async function sendBr(body){if(brMode()==="fully"){try{if(body.mode==="auto"){localStorage.brAuto="1";fully.setScreenBrightness(-1)}else{localStorage.brAuto="0";fully.setScreenBrightness(body.level)}}catch(e){}return}
- try{await fetch("/api/brightness",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})}catch(e){}}
+ try{await fetch("/api/brightness",{method:"POST",headers:{"Content-Type":"application/json","X-Ctl-Token":window.__ctl||""},body:JSON.stringify(body)})}catch(e){}}
 BR.addEventListener("input",()=>{dragging=true;holdUntil=Date.now()+4000;const v=+BR.value;paintBr(v,false);
  const now=Date.now();clearTimeout(pend);if(now-lastSent>120){lastSent=now;sendBr({level:v})}else pend=setTimeout(()=>{lastSent=Date.now();sendBr({level:+BR.value})},130)});
 BR.addEventListener("change",()=>{dragging=false;holdUntil=Date.now()+4000;sendBr({level:+BR.value})});
@@ -216,7 +216,7 @@ async function load(){
    const k=`${n.getFullYear()}-${z(n.getMonth()+1)}-${z(n.getDate())}T${z(n.getHours())}:00`,ix=h.time.indexOf(k);
    if(ix>=0){const m=WMO[h.weather_code[ix]]||["—","·"];$("fx").textContent=(!h.is_day[ix]&&m[2])?m[2]:m[1];$("fx").title=m[0]}}
   if(s.home_name)$("place").textContent=s.home_name;if(s.temp_label)$("tlabel").textContent=s.temp_label;if(s.sensor_name){$("tsrc").textContent=s.sensor_name;$("credit").textContent="Sensor: "+s.sensor_name+" · Forecast: Open-Meteo"}
-  window.__caps=s.caps||{};window.__preset=Q0.get("preset")||s.preset;if(window.presetFromState)presetFromState(window.__preset);if(window.nightFromState)nightFromState(s.night);if(window.screenFromState)screenFromState(s.bright);
+  window.__caps=s.caps||{};window.__ctl=s.ctl||"";window.__preset=Q0.get("preset")||s.preset;if(window.presetFromState)presetFromState(window.__preset);if(window.nightFromState)nightFromState(s.night);if(window.screenFromState)screenFromState(s.bright);
   if(s.aqi){const age=Math.round((s.now-s.aqi.ts)/60);window.__age=age}
   power(s.power||devicePower());
   brightnessCard(s);fitAll();
@@ -253,13 +253,13 @@ document.fonts&&document.fonts.ready.then(()=>{try{fitAll()}catch(e){}});tick();
   $("nNow").classList.toggle("on",NIGHT.now);$("nSched").classList.toggle("on",NIGHT.sched);$("nOff").classList.toggle("on",NIGHT.off)};
  window.nightFromState=n=>{if(n&&Date.now()>nHold)NIGHT=n;paintNight()};
  for(const[id,k]of[["nNow","now"],["nSched","sched"],["nOff","off"]])$(id).addEventListener("click",async()=>{NIGHT={...NIGHT,[k]:!NIGHT[k]};paintNight();nHold=Date.now()+4000;
-  try{await fetch("/api/night",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({[k]:NIGHT[k]})})}catch(e){}});
+  try{await fetch("/api/night",{method:"POST",headers:{"Content-Type":"application/json","X-Ctl-Token":window.__ctl||""},body:JSON.stringify({[k]:NIGHT[k]})})}catch(e){}});
  /* screen-off window: a black overlay eats taps; a tap wakes the screen, and a tap on empty space
     (or a two-finger tap anywhere) puts it back to sleep */
  let SCRN="on",sHold=0;
  const paintScr=()=>$("blk").classList.toggle("on",SCRN==="off");
  window.screenFromState=b=>{if(b&&b.screen&&Date.now()>sHold){SCRN=b.screen;paintScr()}};
- const setScreen=on=>{SCRN=on?"woken":"off";sHold=Date.now()+3000;paintScr();fetch("/api/screen",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({on})}).catch(()=>{})};
+ const setScreen=on=>{SCRN=on?"woken":"off";sHold=Date.now()+3000;paintScr();fetch("/api/screen",{method:"POST",headers:{"Content-Type":"application/json","X-Ctl-Token":window.__ctl||""},body:JSON.stringify({on})}).catch(()=>{})};
  let tS=null;
  addEventListener("touchstart",e=>{if(!tS)tS={t:Date.now(),max:0,x:e.touches[0].clientX,y:e.touches[0].clientY,moved:false,tgt:e.target};tS.max=Math.max(tS.max,e.touches.length)},{passive:true,capture:true});
  addEventListener("touchmove",e=>{if(tS&&Math.hypot(e.touches[0].clientX-tS.x,e.touches[0].clientY-tS.y)>14)tS.moved=true},{passive:true,capture:true});
@@ -283,7 +283,7 @@ document.fonts&&document.fonts.ready.then(()=>{try{fitAll()}catch(e){}});tick();
  const ios=/iPad|iPhone/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
  $("exitapp").addEventListener("click",async e=>{e.stopPropagation();
   if(FULLY){try{fully.exit();return}catch(err){}}
-  if((window.__caps||{}).exit){try{const r=await fetch("/api/exit",{method:"POST"});if(r.ok){$("pphint").textContent="Closing…";return}}catch(err){}}
+  if((window.__caps||{}).exit){try{const r=await fetch("/api/exit",{method:"POST",headers:{"Content-Type":"application/json","X-Ctl-Token":window.__ctl||""},body:"{}"});if(r.ok){$("pphint").textContent="Closing…";return}}catch(err){}}
   if(document.fullscreenElement){document.exitFullscreen();close();return}
   $("pphint").textContent=ios?"To leave: triple-click the top (or side) button and enter your Guided Access passcode, then swipe up to go home.":"This browser can't be closed from the page: use your device's home or back gesture."});
  fetch("presets/index.json",{cache:"no-store"}).then(r=>r.json()).then(r=>{REG=r;apply(new URLSearchParams(location.search).get("preset")||window.__preset||"default");if(new URLSearchParams(location.search).has("presets"))setTimeout(open_,1500)});

@@ -173,7 +173,7 @@ flowchart LR
 - **The browser never talks to the monitor directly.** Small embedded web servers like this are slow, allow only one connection at a time, and don't send the headers a browser needs to read data from another device. The server polls the monitor, keeps the last good reading, and serves one clean JSON endpoint.
 - **Everything is local** except the forecast. If the internet goes down, the air and temperature readings keep updating; only the forecast emoji goes stale.
 - **Day and night themes** switch at your local sunrise and sunset, computed from your configured location without any network call.
-- **Device controls** (brightness, night mode, screen off, Exit app) are accepted **only from the tablet itself** (`127.0.0.1`). Changing presets works from anywhere on your network.
+- **Device controls** (brightness, night mode, screen off, Exit app) are accepted **only from the tablet itself** (`127.0.0.1`), as same-origin JSON requests carrying a per-boot control token that the server hands only to the page loaded from `127.0.0.1`/`localhost`. Other web pages open on the tablet can't trigger them. Changing presets works from anywhere on your network. Every POST must be `Content-Type: application/json` and, if the browser sends an `Origin`, come from the dashboard's own origin.
 
 ## Configuration
 

@@ -8,10 +8,12 @@ Standard library only (Python 3.9+). Configure with config.json next to this fil
 (copy config.example.json). Run:  python3 server.py
 """
 import datetime
+import hmac
 import json
 import math
 import os
 import re
+import secrets
 import subprocess
 import threading
 import time
@@ -262,6 +264,14 @@ def caps():
             "exit": bool(CFG["kiosk"].get("exit_command"))}
 
 
+# Per-boot token for device controls. It is handed out only in /api/state answered to the kiosk itself (loopback
+# client + loopback Host header), and the UI sends it back as X-Ctl-Token. A web page elsewhere on the kiosk can't
+# read it (no CORS), and a DNS-rebinding page arrives with a foreign Host header, so it never gets it.
+CTL_TOKEN = secrets.token_urlsafe(24)
+LOCAL_HOSTNAMES = ("127.0.0.1", "localhost", "[::1]")
+MAX_BODY = 4096
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=WEB, **k)
@@ -283,10 +293,32 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def _body(self):
-        return json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+        n = int(self.headers.get("Content-Length", 0) or 0)
+        if n < 0 or n > MAX_BODY:
+            raise ValueError("request body too large")
+        return json.loads(self.rfile.read(n) or b"{}")
 
     def _local(self):
         return self.client_address[0] in ("127.0.0.1", "::1")
+
+    def _local_host(self):
+        """The Host header names the loopback interface (a DNS-rebinding page would carry its own hostname)."""
+        host = self.headers.get("Host", "").lower()
+        name = host if host.endswith("]") else host.rsplit(":", 1)[0]
+        return name in LOCAL_HOSTNAMES
+
+    def _same_origin_json(self):
+        """Reject cross-site "simple" requests: JSON content type (forces a CORS preflight, which this server
+        never grants) and, when the browser sends an Origin, it must be this server's own."""
+        if self.headers.get("Content-Type", "").split(";")[0].strip().lower() != "application/json":
+            return False
+        origin = self.headers.get("Origin")
+        return origin is None or origin == "http://" + self.headers.get("Host", "")
+
+    def _trusted(self):
+        """Device controls: from the tablet itself, same-origin JSON, carrying this boot's control token."""
+        return (self._local() and self._local_host() and self._same_origin_json()
+                and hmac.compare_digest(self.headers.get("X-Ctl-Token", ""), CTL_TOKEN))
 
     def do_GET(self):
         if self.path.startswith("/api/state"):
@@ -296,11 +328,15 @@ class Handler(SimpleHTTPRequestHandler):
                        night=night_cfg() if CFG["brightness"].get("night_file") else None, caps=caps(), home_name=CFG["home_name"],
                        temp_label=CFG.get("temp_label", "Outdoor temperature"),
                        sensor_name=CFG["monitor"].get("name", "Air quality monitor"))
+            if self._local() and self._local_host():
+                out["ctl"] = CTL_TOKEN  # only the kiosk itself gets the device-control token
             return self._json(out)
         super().do_GET()
 
     def do_POST(self):
         try:
+            if not self._same_origin_json():
+                return self._json({"error": "forbidden"}, 403)
             if self.path == "/api/preset":
                 body = self._body()
                 pid = str(body["id"])
@@ -313,9 +349,11 @@ class Handler(SimpleHTTPRequestHandler):
                 with open(PRESET_FILE, "w") as f:
                     json.dump({"id": pid, "mode": mode}, f)
                 return self._json({"ok": True})
-            # Device controls are only accepted from the tablet itself.
+            # Device controls are only accepted from the tablet itself (see _trusted).
             if not self._local():
                 return self._json({"error": "device controls are local-only"}, 403)
+            if not self._trusted():
+                return self._json({"error": "forbidden"}, 403)
             if self.path == "/api/brightness" and bright() is not None:
                 d = self._body()
                 val = "auto" if d.get("mode") == "auto" else str(max(8, min(255, int(d["level"]))))
